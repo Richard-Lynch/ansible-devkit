@@ -6,6 +6,8 @@ All notable changes to `ansible-devkit`. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-15
+
 ### Added
 
 - **`devkit check lab-triggers`** (gate): LABTRIGGER-01, a job whose `runs-on` can select a
@@ -23,6 +25,12 @@ All notable changes to `ansible-devkit`. The format follows
   empty). FORKGUARD-02 accepts a call into a listed repository's reusable workflow at an exact
   `vX.Y.Z` tag, on the same terms as ansible-devkit's own; any other ref still needs a commit SHA.
   A fleet that pins its shared workflows by release tag can then run the check in every repo.
+
+### Notes
+
+- `devkit check all` now also runs `lab-triggers`. A consumer whose workflows select only
+  GitHub-hosted runners sees no change. One with a self-hosted job outside a push-to-main-only
+  workflow gets a finding until its `[lab_triggers]` labels say which runner is which.
 
 ## [0.7.1] — 2026-11-14
 
