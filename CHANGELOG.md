@@ -6,6 +6,24 @@ All notable changes to `ansible-devkit`. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **`devkit check lab-triggers`** (gate): LABTRIGGER-01, a job whose `runs-on` can select a
+  privileged self-hosted runner in a workflow not triggered only by a push to the main branch.
+  Moved from the hub repository so every repository can run it (fleet runner guardrails,
+  https://github.com/Richard-Lynch/IaaC/issues/936). New devkit.toml section `[lab_triggers]`:
+  `privileged_labels`, `unprivileged_labels`, `main_branch` (default `main`) and an optional
+  `baseline`, all optional. It takes workflow directories or files as arguments, like
+  `workflow-fork-guard`, so an audit can run it over workflows fetched from another repository.
+  It fails closed: with no configuration every self-hosted selection outside push-to-main is a
+  finding, and a self-hosted label list that names no unprivileged label counts as privileged
+  (the hub's copy accepted an unknown label). GitHub-hosted labels come from
+  `workflow-fork-guard`'s allowlist and `workflow_fork_guard.hosted_labels`.
+- **`workflow-fork-guard`: `[workflow_fork_guard] trusted_reusable_repos`** (`owner/repo`, default
+  empty). FORKGUARD-02 accepts a call into a listed repository's reusable workflow at an exact
+  `vX.Y.Z` tag, on the same terms as ansible-devkit's own; any other ref still needs a commit SHA.
+  A fleet that pins its shared workflows by release tag can then run the check in every repo.
+
 ## [0.7.1] — 2026-11-14
 
 ### Changed

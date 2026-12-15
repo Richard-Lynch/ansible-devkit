@@ -104,6 +104,22 @@ log_dir_env = "DEVKIT_TRAP_LOG_DIR"
 # allowlist is GitHub's documented standard and larger-runner labels; a repository with its own
 # larger-runner labels lists them here. Anything else is treated as possibly self-hosted.
 hosted_labels = []
+# FORKGUARD-02 accepts a remote reusable workflow only at a 40-hex commit SHA (ansible-devkit's own
+# at a release tag excepted). Your own reusable-workflow repositories ("owner/repo"), whose jobs
+# are judged in their own repository, may be listed here to be accepted at an exact vX.Y.Z tag.
+trusted_reusable_repos = []
+
+[lab_triggers]
+# LABTRIGGER-01 (devkit check lab-triggers). Every key is optional; with none set, every
+# self-hosted selection outside a push-to-main-only workflow is a finding.
+# Labels or runner groups of a runner that can deploy: naming one always counts as privileged.
+privileged_labels = ["lab"]
+# Labels or runner groups of a self-hosted runner that holds no credential (PR code may run there).
+unprivileged_labels = ["isolated"]
+# The branch a privileged job's workflow may be pushed to (default "main").
+main_branch = "main"
+# Optional: {"entries": {"LABTRIGGER-01|<path>|<job>": 1}, "reasons": {"<key>": "why"}}.
+# baseline = "lab_triggers_baseline.json"
 
 [boundary]
 # boundary-lint: REQUIRED. Estate facts that must not appear in ENGINE paths (roles/, playbooks/

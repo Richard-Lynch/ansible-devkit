@@ -123,6 +123,12 @@ CHECKS: tuple[Check, ...] = (
         "a job a fork PR can trigger that may select a self-hosted runner (FORKGUARD-01)",
     ),
     Check(
+        "lab-triggers",
+        "check_lab_triggers.py",
+        "a job that can reach a privileged self-hosted runner outside a push-to-main-only "
+        "workflow (LABTRIGGER-01)",
+    ),
+    Check(
         "trap-report",
         "trap_report.py",
         "rank recorded trap hits by frequency (reads the trap-hit log)",

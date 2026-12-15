@@ -51,6 +51,9 @@ REUSABLE WORKFLOWS (FORKGUARD-01 through the call, FORKGUARD-02 for a remote one
     inspected here, so its ref must be a 40-hex commit SHA (FORKGUARD-02) and the callee must carry
     its own guard in its own repository. The one exception, as DEP-04's: ansible-devkit's own
     reusable workflows at a release tag — their jobs are judged in that repository and are hosted.
+    A repository may name its own reusable-workflow repositories in devkit.toml
+    `[workflow_fork_guard] trusted_reusable_repos` ("owner/repo"); a call into one of them at an
+    exact release tag (`vX.Y.Z`) is accepted on the same terms. Any other ref still needs a SHA.
 
 WHAT THIS DOES NOT COVER
     `workflow_run`, `issue_comment` and other triggers that can be made to run PR code are not
@@ -88,6 +91,7 @@ REMOTE_USES = re.compile(
 )
 LOCAL_USES = re.compile(r"^\./\.github/workflows/(?P<file>[\w.-]+\.ya?ml)$")
 COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$")
+RELEASE_TAG = re.compile(r"^v\d+\.\d+\.\d+$")
 # DEP-04's exception, for the same reason: ansible-devkit's own reusable workflows are judged in
 # that repository (every job hosted) and are pinned by release tag by every repository built on it.
 DEVKIT_REUSABLE = re.compile(
@@ -129,6 +133,12 @@ try:
     _CFG = _devkit_config.load()
     HOSTED_LABELS = DEFAULT_HOSTED_LABELS | frozenset(
         _CFG.str_list("workflow_fork_guard.hosted_labels", [])
+    )
+    # A repository's own reusable-workflow repos, trusted at a RELEASE TAG on the same terms as
+    # ansible-devkit's (their jobs are judged in their own repository; tags are release-protected
+    # there). Empty by default: an unlisted remote callee still needs a commit SHA.
+    TRUSTED_REUSABLE_REPOS = frozenset(
+        r.strip().lower() for r in _CFG.str_list("workflow_fork_guard.trusted_reusable_repos", [])
     )
 except _devkit_config.ConfigError as _exc:
     _devkit_config.fatal("check_workflow_fork_guard", _exc)
@@ -348,6 +358,10 @@ def judge_jobs(
             if m:
                 judged += 1
                 if COMMIT_SHA.match(m.group("ref")) or DEVKIT_REUSABLE.match(u):
+                    continue
+                if m.group("repo").lower() in TRUSTED_REUSABLE_REPOS and RELEASE_TAG.match(
+                    m.group("ref")
+                ):
                     continue
                 findings.append(
                     f"{where}: job '{name}': [FORKGUARD-02] calls remote reusable workflow {u!r} "

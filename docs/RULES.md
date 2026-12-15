@@ -179,7 +179,20 @@ false-positives.
   (`owner/repo/.github/workflows/x.yml@ref`) whose ref is not a 40-hex commit SHA — the callee
   cannot be inspected here, so the ref is pinned and the callee carries its own guard in its own
   repository (`workflow-fork-guard`). Exception, as DEP-04's: ansible-devkit's own reusable
-  workflows at a release tag.
+  workflows at a release tag, and the repositories a consumer lists in
+  `workflow_fork_guard.trusted_reusable_repos` (`owner/repo`) at an exact `vX.Y.Z` tag: its own
+  reusable-workflow repositories, whose jobs are judged there. Any other ref needs a SHA.
+- **[FAIL LABTRIGGER-01]** a job whose `runs-on` can select a privileged self-hosted runner,
+  in a workflow whose `on:` is anything but a push to the main branch (`branches: [main]`, plus
+  `paths`/`paths-ignore`; no tags, no other event) (`lab-triggers`). A runner that can deploy must
+  only run merged code, and the trigger decides whose code a job runs; a job-level `if:` is part
+  of the code under review and cannot narrow it. "Can select" fails closed: any `${{ }}`
+  expression, a label or `group:` in `lab_triggers.privileged_labels`, an empty or missing
+  `runs-on`, and any self-hosted selection that names no `lab_triggers.unprivileged_labels` label
+  or group. Only GitHub-hosted labels (the `workflow-fork-guard` allowlist) and unprivileged
+  selections pass outside push-to-main. Optional baseline (`lab_triggers.baseline`) with a reason
+  per entry; `--no-baseline` ignores it. This is detection: prevention is the runner group's
+  workflow restriction and a main-only deployment environment.
 
 ### Dependencies (`dependencies`)
 

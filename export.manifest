@@ -40,6 +40,7 @@ src/ansible_devkit/checks/check_diff_leak.py
 src/ansible_devkit/checks/check_docs_drift.py
 src/ansible_devkit/checks/check_ha_restart_validated.py
 src/ansible_devkit/checks/check_inventory_strict.py
+src/ansible_devkit/checks/check_lab_triggers.py
 src/ansible_devkit/checks/check_molecule_verify.py
 src/ansible_devkit/checks/check_no_tracked_ignored.py
 src/ansible_devkit/checks/check_regex_anchors.py
@@ -93,6 +94,7 @@ tests/suites/test_check_dependencies.py
 tests/suites/test_check_diff_leak.py
 tests/suites/test_check_docs_drift.py
 tests/suites/test_check_ha_restart_validated.py
+tests/suites/test_check_lab_triggers.py
 tests/suites/test_check_molecule_verify.py
 tests/suites/test_check_no_tracked_ignored.py
 tests/suites/test_check_regex_anchors.py
