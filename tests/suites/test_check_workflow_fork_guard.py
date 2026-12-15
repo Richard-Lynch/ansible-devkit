@@ -403,6 +403,50 @@ def main() -> int:
         if not ok:
             failures.append(f"listed label rc={p.returncode}:\n{p.stdout}{p.stderr}")
 
+        # devkit.toml [workflow_fork_guard] trusted_reusable_repos: a listed repository's reusable
+        # workflow at an exact release tag passes; a branch ref, a partial tag, an unlisted
+        # repository and no config at all are FORKGUARD-02.
+        trust = Path(td) / "trustrepo"
+        (trust / ".github" / "workflows").mkdir(parents=True)
+        tenv = {k: v for k, v in _os.environ.items() if k != "DEVKIT_ROOT"}
+        tenv["DEVKIT_ROOT"] = str(trust)
+
+        def trusted(uses: str) -> tuple[int, str]:
+            (trust / ".github" / "workflows" / "w.yml").write_text(wf(f"  j:\n    uses: {uses}\n"))
+            p = subprocess.run(
+                [sys.executable, str(SCRIPT), str(trust / ".github" / "workflows")],
+                capture_output=True,
+                text=True,
+                timeout=60,
+                env=tenv,
+            )
+            return p.returncode, p.stdout + p.stderr
+
+        tagged = "Acme/workflows-x/.github/workflows/ci.yml@v4.0.0"
+        rc, out = trusted(tagged)
+        ok = rc == 1 and "FORKGUARD-02" in out
+        print(
+            f"  {'PASS' if ok else 'FAIL'}  must fail (FORKGUARD-02): a tag-pinned callee, no config"
+        )
+        if not ok:
+            failures.append(f"trusted no config rc={rc}:\n{out}")
+        (trust / "devkit.toml").write_text(
+            '[workflow_fork_guard]\ntrusted_reusable_repos = ["acme/workflows-x"]\n'
+        )
+        cases = {
+            tagged: 0,
+            "Acme/workflows-x/.github/workflows/ci.yml@main": 1,
+            "Acme/workflows-x/.github/workflows/ci.yml@v4": 1,
+            "Acme/workflows-y/.github/workflows/ci.yml@v4.0.0": 1,
+        }
+        for uses, want in cases.items():
+            rc, out = trusted(uses)
+            ok = rc == want and (want == 0 or "FORKGUARD-02" in out)
+            verdict = "near-miss passes" if want == 0 else "must fail (FORKGUARD-02)"
+            print(f"  {'PASS' if ok else 'FAIL'}  {verdict}: trusted_reusable_repos, {uses}")
+            if not ok:
+                failures.append(f"trusted {uses} rc={rc}:\n{out}")
+
         # Loud, never clean, on nothing to read or an unparseable file.
         empty = Path(td) / "empty"
         empty.mkdir()
